@@ -132,9 +132,19 @@ function runBots(state) {
   }
 }
 function action(state, actor, body) {
+  if(body.action==='leave') {
+    if(state.phase==='lobby') state.players.splice(actor,1);
+    else Object.assign(state.players[actor],{bot:true,token:null});
+    if(hostIndex(state)<0) state.phase='closed';
+    else if(state.phase==='game') runBots(state);
+    return;
+  }
   if(state.phase==='lobby' || state.phase==='done') {
-    if(actor!==0) fail('방장만 설정할 수 있습니다.',403);
-    if(body.action==='start') return start(state);
+    if(actor!==hostIndex(state)) fail('방장만 설정할 수 있습니다.',403);
+    if(body.action==='start') {
+      start(state);
+      return runBots(state);
+    }
     if(state.phase==='lobby' && body.action==='bot' && state.players.length<7) {
       const names=new Set(state.players.filter(p=>p.bot).map(p=>botName(p.name)));
       let number=1;
@@ -157,9 +167,12 @@ function action(state, actor, body) {
 function botName(name) {
   return name.replace(/^자동 플레이 /,'AI ');
 }
+function hostIndex(state) {
+  return state.players.findIndex(p=>!p.bot);
+}
 function view(state, actor, rev, room) {
   return {
-    room, rev, me:actor, phase:state.phase, turn:state.turn, round:state.round,
+    room, rev, me:actor, host:hostIndex(state), phase:state.phase, turn:state.turn, round:state.round,
     used:state.used, pool:state.pool, winners:state.winners, log:state.log,
     hand:state.players[actor].hand, events:state.events??[],
     players:state.players.map((p,i)=>({
