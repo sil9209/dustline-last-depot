@@ -1,0 +1,179 @@
+const $=id=>document.getElementById(id);
+const cards={
+  flare:['신호탄','사거리 안 상대의 화물과 체력을 1 줄임'],
+  cargo:['폐화물 회수','선로에서 화물 1개 획득'],
+  scope:['망원경','사거리 +1 · 최대 3'],
+  water:['수통','체력 +1 · 최대 4'],
+  papers:['운송 계약','카드 2장 뽑기'],
+  lamp:['차단등','다음 공격 1회 방어']
+};
+const params=new URLSearchParams(location.search);
+let room=params.get('room')||'';
+const storage=key=>'dustline:'+key;
+let token=room?localStorage.getItem(storage(room)):'';
+let state, selected=-1, busy=false, polling=false, messageTimer;
+const invite=()=>location.origin+'/?room='+encodeURIComponent(room);
+const tabTitle=()=>{
+  $('entryTitle').textContent=room?'초대받은 방':'마지막 화물 열차';
+  $('enter').textContent=room?'방 입장':'새 방 만들기';
+};
+function say(message,persist=false) {
+  clearTimeout(messageTimer);
+  $('message').textContent=message;
+  if(!persist) messageTimer=setTimeout(()=>$('message').textContent='',4000);
+}
+async function api(path, body) {
+  const response=await fetch('/api/rooms'+path,{
+    method:body?'POST':'GET',
+    cache:'no-store',
+    headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},
+    body:body?JSON.stringify(body):undefined
+  });
+  const data=await response.json().catch(()=>({error:'서버에 연결할 수 없습니다.'}));
+  if(!response.ok) throw Object.assign(new Error(data.error),{status:response.status});
+  return data;
+}
+function element(name,css,text) {
+  const node=document.createElement(name);
+  if(css) node.className=css;
+  if(text!==undefined) node.textContent=text;
+  return node;
+}
+function drawTable() {
+  const s=state;
+  const mine=s.players[s.me];
+  const playing=s.phase==='game';
+  const myTurn=playing&&s.turn===s.me;
+  const lobby=s.phase==='lobby';
+  $('entry').hidden=true;
+  $('game').hidden=false;
+  $('lobby').hidden=!lobby;
+  $('handPanel').hidden=!playing;
+  $('copy').hidden=!lobby;
+  $('info').textContent=s.players.length+' / 7명';
+  $('lobbyText').textContent=s.me===0?'친구를 초대하거나 AI로 자리를 채워 주세요.':'방장이 게임을 시작하기를 기다리는 중';
+  $('bot').hidden=s.me!==0;
+  $('bot').disabled=s.players.length>=7;
+  $('start').hidden=s.me!==0;
+  $('start').disabled=s.players.length<2;
+  $('round').textContent=lobby?'대기실':s.phase==='done'?'결과':s.round+' / 12 라운드';
+  $('pool').textContent=lobby?'화물 집결지':s.phase==='done'?'게임 종료':'선로 화물 '+s.pool;
+  $('turn').textContent='';
+  if(playing) $('turn').textContent=myTurn?'내 차례':s.players[s.turn].name+'의 차례';
+  if(s.phase==='done') {
+    $('turn').replaceChildren(element('span','',s.winners.map(i=>s.players[i].name).join(', ')+' 승리'));
+    if(s.me===0) {
+      const again=element('button','primary','다시 시작');
+      again.onclick=()=>send('start');
+      $('turn').append(document.createElement('br'),again);
+    }
+  }
+
+  const nodes=s.players.map((player,i)=>{
+    const turn=playing&&i===s.turn;
+    const canAim=myTurn&&s.hand[selected]==='flare'&&i!==s.me&&player.distance<=mine.range;
+    const angle=((i-s.me+s.players.length)%s.players.length)*Math.PI*2/s.players.length;
+    const spot=element('div','seat'+(i===s.me?' mine':'')+(turn?' active':'')+(canAim?' target':''));
+    spot.style.left=50+37*Math.sin(angle)+'%';
+    spot.style.top=50+39*Math.cos(angle)+'%';
+    const name=player.name+(i===s.me?' · 나':'');
+    spot.append(element('b','',name));
+    spot.firstChild.title=name;
+    if(!lobby) {
+      spot.append(element('span','','화물 '+player.cargo+' · 체력 '+player.hp));
+      const range=i===s.me?'사거리 '+mine.range:'거리 '+player.distance;
+      spot.append(element('span','',range+(player.guard?' · 방어':'')+' · 패 '+player.cards));
+    } else spot.append(element('span','',i===0?'방장':player.bot?'AI':'참가자'));
+    if(canAim) {
+      const aim=element('button','','선택');
+      aim.setAttribute('aria-label',player.name+' 공격');
+      aim.onclick=()=>send('play',{index:selected,target:i});
+      spot.append(aim);
+    }
+    if(lobby&&s.me===0&&player.bot) {
+      const remove=element('button','remove','제거');
+      remove.setAttribute('aria-label',player.name+' 제거');
+      remove.onclick=()=>send('remove',{target:i});
+      spot.append(remove);
+    }
+    return spot;
+  });
+  $('seats').replaceChildren(...nodes);
+
+  $('end').disabled=!myTurn;
+  $('hint').textContent=!myTurn?'차례를 기다리는 중':selected>=0?'강조된 좌석을 선택하세요.':'남은 카드 사용 '+(2-s.used)+'회';
+  const active=document.activeElement?.dataset?.card;
+  const hand=s.hand.map((type,i)=>{
+    const card=element('button','card');
+    card.type='button';
+    card.dataset.card=i;
+    card.setAttribute('aria-pressed',String(i===selected));
+    const canPlay={flare:true,cargo:s.pool>0,scope:mine.range<3,water:mine.hp<4,papers:true,lamp:!mine.guard};
+    card.disabled=!myTurn||s.used>=2||!canPlay[type];
+    card.append(element('div','art '+type),element('strong','',cards[type][0]),element('small','',cards[type][1]));
+    card.onclick=()=>{
+      if(type==='flare') {
+        selected=selected===i?-1:i;
+        drawTable();
+      } else send('play',{index:i});
+    };
+    return card;
+  });
+  $('hand').replaceChildren(...hand);
+  if(active!==undefined&&hand[active]&&!hand[active].disabled) hand[active].focus({preventScroll:true});
+  $('log').replaceChildren(...(s.log||[]).map(line=>element('li','',line)));
+}
+function accept(data) {
+  if(data.token) {
+    token=data.token;
+    room=data.room;
+    localStorage.setItem(storage(room),token);
+    history.replaceState(null,'',invite());
+  }
+  if(state&&data.rev<=state.rev) return;
+  selected=-1;
+  state=data;
+  drawTable();
+}
+async function refresh() {
+  if(!room||!token||busy||polling) return;
+  polling=true;
+  try { accept(await api('/'+room)); }
+  catch(error) {
+    if(error.status===401||error.status===404) {
+      localStorage.removeItem(storage(room));
+      token='';
+      state=undefined;
+      $('entry').hidden=false;
+      $('game').hidden=true;
+    }
+    say(error.message);
+  } finally { polling=false; }
+}
+async function send(action,extra) {
+  if(busy||!state) return;
+  busy=true;
+  try { accept(await api('/'+room,{action,rev:state.rev,...extra})); }
+  catch(error) { say(error.message); }
+  finally { busy=false; }
+}
+$('entryForm').onsubmit=async event=>{
+  event.preventDefault();
+  if(busy) return;
+  busy=true;
+  $('enter').disabled=true;
+  try { accept(await api(room?'/'+room+'/join':'',{name:$('name').value})); }
+  catch(error) { say(error.message); }
+  finally { busy=false; $('enter').disabled=false; }
+};
+$('copy').onclick=async()=>{
+  try { await navigator.clipboard.writeText(invite()); say('초대 링크를 복사했습니다.'); }
+  catch { say(invite(),true); }
+};
+$('bot').onclick=()=>send('bot');
+$('start').onclick=()=>send('start');
+$('end').onclick=()=>send('end');
+$('rules').onclick=()=>$('help').showModal();
+tabTitle();
+refresh();
+setInterval(refresh,1500);
