@@ -11,8 +11,9 @@ try {
   art = (await readFile('cards.b64', 'utf8')).trim();
 }
 const game = await readFile('game.js', 'utf8');
+const train = (await readFile('train.b64','utf8')).trim();
 const api = await readFile('worker.js', 'utf8');
 await mkdir('dist/server', {recursive:true});
 await mkdir('dist/.openai', {recursive:true});
 await copyFile('.openai/hosting.json', 'dist/.openai/hosting.json');
-await writeFile('dist/server/index.js', 'const page='+JSON.stringify(publicPage)+';\nconst art='+JSON.stringify(art)+';\n'+game+'\n'+api);
+await writeFile('dist/server/index.js', 'const page='+JSON.stringify(publicPage)+';\nconst art='+JSON.stringify(art)+';\nconst train='+JSON.stringify(train)+';\n'+game+'\n'+api);
