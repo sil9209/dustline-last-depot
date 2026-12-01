@@ -30,6 +30,7 @@ dialog{max-width:min(550px,92vw);background:#222b23;color:var(--ink);border:1px 
 .move-popup{position:fixed;z-index:4;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:grid;grid-template-columns:52px minmax(0,1fr);gap:3px 12px;align-items:center;width:min(390px,calc(100% - 22px));padding:9px;background:#252b22;border:1px solid #bba576;border-radius:8px;box-shadow:0 10px 35px #090e0bcc;pointer-events:none;animation:move-enter .2s ease-out}
 .move-popup .art{grid-row:span 2;border-radius:4px}.move-popup strong{overflow-wrap:anywhere}.move-popup>span{font-size:14px;color:#f5dcae}
 .move-popup.move-water{border-color:#8ff1ac}.move-popup.move-water>span{color:#a9f3be}
+.toolbar div{flex-wrap:wrap}
 .seat .move-delta{position:absolute;z-index:3;bottom:100%;left:50%;transform:translateX(-50%);padding:3px 8px;white-space:nowrap;color:#ffe1a4;background:#241c16;border:1px solid currentColor;border-radius:5px;font-weight:800;pointer-events:none;animation:move-float .9s ease-out both}
 .seat .move-delta.move-water{color:#a9f3be}.seat .move-delta.move-flare{color:#ffae9e}
 @keyframes move-enter{from{opacity:0;transform:translate(-50%,-8px)}}
