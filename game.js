@@ -80,7 +80,13 @@ function play(state, actor, index, target) {
   const p=state.players[actor];
   const type=p.hand[index];
   if(!Number.isInteger(index) || state.used>=2 || !eligible(state,actor,type,target)) fail('지금은 그 카드를 사용할 수 없습니다.');
+  const affected=type==='flare'?target:actor;
+  const player=state.players[affected];
+  const key={flare:player.guard?'guard':'hp',cargo:'cargo',scope:'range',water:'hp',papers:'hand',lamp:'guard'}[type];
+  const value=()=>key==='hand'?player.hand.length:player[key];
   p.hand.splice(index,1);
+  const before=value();
+  const cargoBefore=player.cargo;
   state.used++;
   note(state,p.name+' · '+CARDS[type].name);
   switch(type) {
@@ -105,6 +111,9 @@ function play(state, actor, index, target) {
     case 'papers': draw(p,2); break;
     case 'lamp': p.guard=true; break;
   }
+  const events=state.events??=[];
+  events.push({id:(events.at(-1)?.id??0)+1,actor,target:affected,type,key,before,after:value(),cargoLoss:cargoBefore-player.cargo});
+  if(events.length>32) events.shift();
 }
 function runBots(state) {
   while(state.phase==='game' && state.players[state.turn].bot) {
@@ -147,7 +156,7 @@ function view(state, actor, rev, room) {
   return {
     room, rev, me:actor, phase:state.phase, turn:state.turn, round:state.round,
     used:state.used, pool:state.pool, winners:state.winners, log:state.log,
-    hand:state.players[actor].hand,
+    hand:state.players[actor].hand, events:state.events??[],
     players:state.players.map((p,i)=>({
       name:p.name, bot:p.bot, hp:p.hp, cargo:p.cargo, range:p.range,
       guard:p.guard, cards:p.hand.length, distance:dist(state,actor,i)
