@@ -55,4 +55,18 @@ test('independent seats, private hands, concurrency, wraparound range, bots and 
   const replay=await call(room,{action:'start',rev:state.rev},host.token);
   assert.equal(replay.round,1);
   assert.equal(replay.players[0].cargo,1);
+  assert.deepEqual(await call(room,{action:'leave',rev:replay.rev},host.token),{left:true});
+  await call(room,undefined,host.token,401);
+  const afterLeave=await call(room,undefined,guest.token);
+  assert.equal(afterLeave.host,1);
+  assert.equal(afterLeave.turn,1);
+  assert.equal(afterLeave.players[0].bot,true);
+  const newRoom=await call('',{name:'방장'});
+  const newPath='/'+newRoom.room;
+  const successor=await call(newPath+'/join',{name:'친구'});
+  await call(newPath,{action:'leave',rev:successor.rev},newRoom.token);
+  const moved=await call(newPath,undefined,successor.token);
+  assert.equal(moved.me,0);
+  assert.equal(moved.host,0);
+  assert.equal(moved.players.length,1);
 });
