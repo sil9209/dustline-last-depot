@@ -21,6 +21,11 @@ async function route(request,env) {
   if(request.method==='GET' && url.pathname==='/cards.webp' && art) {
     return new Response(Uint8Array.from(atob(art),x=>x.charCodeAt(0)),{headers:{'Content-Type':'image/webp','Cache-Control':'public,max-age=3600'}});
   }
+  if(request.method==='GET' && url.pathname==='/train.webp') {
+    return new Response(Uint8Array.from(atob(train),byte=>byte.charCodeAt(0)),{
+      headers:{'Content-Type':'image/webp','Cache-Control':'public,max-age=3600','X-Content-Type-Options':'nosniff'}
+    });
+  }
   if(!url.pathname.startsWith('/api/')) fail('페이지를 찾을 수 없습니다.',404);
   const db=env.DB;
   if(!db) fail('게임 서버가 아직 연결되지 않았습니다.',503);
