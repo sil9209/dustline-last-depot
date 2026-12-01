@@ -12,6 +12,12 @@ let room=params.get('room')||'';
 const storage=key=>'dustline:'+key;
 let token=room?localStorage.getItem(storage(room)):'';
 let state, selected=-1, busy=false, polling=false, messageTimer;
+let eventQueue=[], showing=false;
+const popup=element('aside','move-popup');
+popup.setAttribute('role','status');
+popup.setAttribute('aria-live','polite');
+popup.hidden=true;
+document.body.append(popup);
 const invite=()=>location.origin+'/?room='+encodeURIComponent(room);
 const tabTitle=()=>{
   $('entryTitle').textContent=room?'초대받은 방':'마지막 화물 열차';
@@ -74,6 +80,7 @@ function drawTable() {
     const canAim=myTurn&&s.hand[selected]==='flare'&&i!==s.me&&player.distance<=mine.range;
     const angle=((i-s.me+s.players.length)%s.players.length)*Math.PI*2/s.players.length;
     const spot=element('div','seat'+(i===s.me?' mine':'')+(turn?' active':'')+(canAim?' target':''));
+    spot.dataset.seat=i;
     spot.style.left=50+37*Math.sin(angle)+'%';
     spot.style.top=50+39*Math.cos(angle)+'%';
     const name=player.name+(i===s.me?' · 나':'');
@@ -123,6 +130,39 @@ function drawTable() {
   if(active!==undefined&&hand[active]&&!hand[active].disabled) hand[active].focus({preventScroll:true});
   $('log').replaceChildren(...(s.log||[]).map(line=>element('li','',line)));
 }
+function showMove() {
+  if(showing||!eventQueue.length) return;
+  const move=eventQueue.shift();
+  const {type,key,before,after,cargoLoss}=move;
+  const title=move.actorName+' · '+cards[type][0];
+  const labels={hp:'체력',cargo:'화물',range:'사거리',hand:'카드 획득'};
+  const change=after-before;
+  let detail=key==='guard'
+    ? type==='flare'?'차단등으로 공격 방어':'다음 공격 1회 방어'
+    : key==='hand'?'카드 +'+change+'장'
+    : labels[key]+' '+before+' → '+after;
+  if(type==='flare') detail=move.targetName+' · '+detail+(cargoLoss?' · 화물 −'+cargoLoss:'');
+  popup.className='move-popup move-'+type;
+  popup.replaceChildren(element('div','art '+type),element('strong','',title),element('span','',detail));
+  popup.hidden=false;
+  showing=true;
+  const seat=document.querySelector('[data-seat="'+move.target+'"]');
+  const mark=key==='guard'?'방어':labels[key]+' '+(change>0?'+':'')+change;
+  const delta=element('span','move-delta move-'+type,mark);
+  if(seat) {
+    seat.append(delta);
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const color=type==='flare'&&key!=='guard'?'#df6854':type==='water'?'#8ff1ac':'#edbb70';
+      seat.animate([{boxShadow:'0 0 0 2px '+color},{boxShadow:'0 0 19px 8px '+color},{boxShadow:'0 0 0 0 transparent'}],{duration:900});
+    }
+  }
+  setTimeout(()=>{
+    delta.remove();
+    popup.hidden=true;
+    showing=false;
+    showMove();
+  }, eventQueue.length>2?760:1450);
+}
 function accept(data) {
   if(data.token) {
     token=data.token;
@@ -131,9 +171,17 @@ function accept(data) {
     history.replaceState(null,'',invite());
   }
   if(state&&data.rev<=state.rev) return;
+  if(state) {
+    const last=state.events?.at(-1)?.id??0;
+    eventQueue.push(...(data.events??[]).filter(move=>move.id>last).map(move=>({
+      ...move, actorName:data.players[move.actor].name, targetName:data.players[move.target].name
+    })));
+    eventQueue=eventQueue.slice(-12);
+  }
   selected=-1;
   state=data;
   drawTable();
+  showMove();
 }
 async function refresh() {
   if(!room||!token||busy||polling) return;
