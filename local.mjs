@@ -11,6 +11,7 @@ const sqlite=new DatabaseSync(filename);
 if(fresh) sqlite.exec(readFileSync('drizzle/0000_rooms.sql','utf8'));
 const DB={prepare:sql=>({bind:(...args)=>({
   first:()=>sqlite.prepare(sql).get(...args),
+  all:()=>({results:sqlite.prepare(sql).all(...args)}),
   run:()=>({meta:sqlite.prepare(sql).run(...args)})
 })})};
 const port=Number(process.env.PORT||8787);
