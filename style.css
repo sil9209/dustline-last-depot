@@ -7,8 +7,17 @@ h1{margin:7px 0 0;font-size:16px;letter-spacing:.24em}h2{margin:0 0 8px;font-siz
 button,input,a{font:inherit}button{min-height:44px;border:1px solid #9a8766;background:#292c24;color:var(--ink);padding:7px 12px;border-radius:5px;cursor:pointer}
 button:hover:not(:disabled){border-color:#ffe0ab}button:disabled{opacity:.62;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffe1a4;outline-offset:3px}
 .primary{background:var(--gold);color:#251b13;border-color:var(--gold);font-weight:800}a{color:var(--gold);display:inline-block;padding:11px 2px}input{display:block;width:100%;min-height:48px;background:#151b18;border:1px solid #bcaa88;border-radius:5px;color:var(--ink);padding:10px;margin:6px 0 13px}
-.entry{min-height:470px;display:grid;place-items:center;position:relative;padding:32px 10px;background:repeating-linear-gradient(165deg,transparent 0 48px,#a18e5c1b 49px 51px,transparent 52px 74px)}
-.ticket{width:min(100%,440px);padding:30px;border:1px solid #a39270;background:#202821;box-shadow:0 16px 60px #1118}
+.entry{min-height:clamp(490px,59vw,630px);display:grid;align-items:center;position:relative;margin-top:16px;padding:clamp(20px,5vw,56px);border:1px solid #756448;border-radius:8px;background:#231e18 linear-gradient(90deg,#161914fa 0%,#161914db 27%,#16191432 59%,transparent 78%);isolation:isolate;overflow:hidden}
+.entry::before{content:"";position:absolute;inset:0;z-index:-2;background:url('/train.webp') 68% center/cover no-repeat}
+.entry::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#161914f5 0%,#161914dd 27%,#16191432 65%,transparent 86%)}
+.ticket{width:min(100%,375px);padding:clamp(18px,3vw,28px);border:1px solid #a39270;background:#192018ed;box-shadow:0 16px 45px #111a}
+.ticket h2{font-family:"Batang",Georgia,serif;font-size:clamp(23px,3vw,34px);color:var(--gold);line-height:1.2}
+@media(max-width:640px){
+  .entry{min-height:560px;align-items:end;justify-items:center;padding:18px 14px}
+  .entry::before{background-position:72% 0;background-size:auto 76%}
+  .entry::after{background:linear-gradient(180deg,transparent 22%,#16191426 40%,#161914ef 74%,#161914 100%)}
+  .ticket{background:#192018f5}
+}
 .ticket p{color:var(--muted);margin:0 0 22px}.ticket button{width:100%}
 .toolbar,.lobby,.hand-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}.toolbar div,.lobby div{display:flex;gap:7px;align-items:center}.lobby{border-top:1px solid var(--line);padding-top:12px}
 .table{position:relative;height:clamp(415px,53vw,560px);isolation:isolate;margin:10px 0 18px}
