@@ -136,8 +136,10 @@ function action(state, actor, body) {
     if(actor!==0) fail('방장만 설정할 수 있습니다.',403);
     if(body.action==='start') return start(state);
     if(state.phase==='lobby' && body.action==='bot' && state.players.length<7) {
-      const name='자동 플레이 '+(1+state.players.filter(p=>p.bot).length);
-      state.players.push(seat(name,true));
+      const names=new Set(state.players.filter(p=>p.bot).map(p=>botName(p.name)));
+      let number=1;
+      while(names.has('AI '+number)) number++;
+      state.players.push(seat('AI '+number,true));
       return;
     }
     if(state.phase==='lobby' && body.action==='remove' && Number.isInteger(body.target) && state.players[body.target]?.bot) {
@@ -152,13 +154,16 @@ function action(state, actor, body) {
   else fail('알 수 없는 동작입니다.');
   runBots(state);
 }
+function botName(name) {
+  return name.replace(/^자동 플레이 /,'AI ');
+}
 function view(state, actor, rev, room) {
   return {
     room, rev, me:actor, phase:state.phase, turn:state.turn, round:state.round,
     used:state.used, pool:state.pool, winners:state.winners, log:state.log,
     hand:state.players[actor].hand, events:state.events??[],
     players:state.players.map((p,i)=>({
-      name:p.name, bot:p.bot, hp:p.hp, cargo:p.cargo, range:p.range,
+      name:p.bot?botName(p.name):p.name, bot:p.bot, hp:p.hp, cargo:p.cargo, range:p.range,
       guard:p.guard, cards:p.hand.length, distance:dist(state,actor,i)
     }))
   };
