@@ -9,6 +9,7 @@ test('independent seats, private hands, concurrency, wraparound range, bots and 
   sqlite.exec(readFileSync('drizzle/0000_rooms.sql','utf8'));
   const DB={prepare:sql=>({bind:(...args)=>({
     first:()=>sqlite.prepare(sql).get(...args),
+    all:()=>({results:sqlite.prepare(sql).all(...args)}),
     run:()=>({meta:sqlite.prepare(sql).run(...args)})
   })})};
   async function call(path='',body,token,status=200) {
@@ -69,4 +70,7 @@ test('independent seats, private hands, concurrency, wraparound range, bots and 
   assert.equal(moved.me,0);
   assert.equal(moved.host,0);
   assert.equal(moved.players.length,1);
+  const visible=await call('',{name:'공개 방장',listed:true});
+  const listing=await call('');
+  assert.deepEqual(listing.rooms,[{id:visible.room,name:'공개 방장',count:1}]);
 });
