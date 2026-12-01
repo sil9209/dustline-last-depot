@@ -40,8 +40,10 @@ test('independent seats, private hands, concurrency, wraparound range, bots and 
   await call(room,{action:'play',index:0,target:2,rev:start.rev},host.token,400);
   const attack=await call(room,{action:'play',index:0,target:3,rev:start.rev},host.token);
   assert.equal(attack.players[3].hp,3);
+  assert.deepEqual(attack.events[0],{id:1,actor:0,target:3,type:'flare',key:'hp',before:4,after:3,cargoLoss:1});
   const transfer=await call(room,{action:'play',index:0,rev:attack.rev},host.token);
   assert.equal(transfer.players[0].cargo,2);
+  assert.deepEqual((await call(room,undefined,guest.token)).events,transfer.events);
   const tokens=[host.token,guest.token,third.token];
   let state=transfer;
   for(let i=0;i<36;i++) {
