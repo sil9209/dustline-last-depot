@@ -51,16 +51,17 @@ function drawTable() {
   const playing=s.phase==='game';
   const myTurn=playing&&s.turn===s.me;
   const lobby=s.phase==='lobby';
+  const isHost=s.me===s.host;
   $('entry').hidden=true;
   $('game').hidden=false;
   $('lobby').hidden=!lobby;
   $('handPanel').hidden=!playing;
   $('copy').hidden=!lobby;
   $('info').textContent=s.players.length+' / 7명';
-  $('lobbyText').textContent=s.me===0?'친구를 초대하거나 AI로 자리를 채워 주세요.':'방장이 게임을 시작하기를 기다리는 중';
-  $('bot').hidden=s.me!==0;
+  $('lobbyText').textContent=isHost?'친구를 초대하거나 AI로 자리를 채워 주세요.':'방장이 게임을 시작하기를 기다리는 중';
+  $('bot').hidden=!isHost;
   $('bot').disabled=s.players.length>=7;
-  $('start').hidden=s.me!==0;
+  $('start').hidden=!isHost;
   $('start').disabled=s.players.length<2;
   $('round').textContent=lobby?'대기실':s.phase==='done'?'결과':s.round+' / 12 라운드';
   $('pool').textContent=lobby?'화물 집결지':s.phase==='done'?'게임 종료':'선로 화물 '+s.pool;
@@ -68,7 +69,7 @@ function drawTable() {
   if(playing) $('turn').textContent=myTurn?'내 차례':s.players[s.turn].name+'의 차례';
   if(s.phase==='done') {
     $('turn').replaceChildren(element('span','',s.winners.map(i=>s.players[i].name).join(', ')+' 승리'));
-    if(s.me===0) {
+    if(isHost) {
       const again=element('button','primary','다시 시작');
       again.onclick=()=>send('start');
       $('turn').append(document.createElement('br'),again);
@@ -90,14 +91,14 @@ function drawTable() {
       spot.append(element('span','','화물 '+player.cargo+' · 체력 '+player.hp));
       const range=i===s.me?'사거리 '+mine.range:'거리 '+player.distance;
       spot.append(element('span','',range+(player.guard?' · 방어':'')+' · 패 '+player.cards));
-    } else spot.append(element('span','',i===0?'방장':player.bot?'AI':'참가자'));
+    } else spot.append(element('span','',i===s.host?'방장':player.bot?'AI':'참가자'));
     if(canAim) {
       const aim=element('button','','선택');
       aim.setAttribute('aria-label',player.name+' 공격');
       aim.onclick=()=>send('play',{index:selected,target:i});
       spot.append(aim);
     }
-    if(lobby&&s.me===0&&player.bot) {
+    if(lobby&&isHost&&player.bot) {
       const remove=element('button','remove','제거');
       remove.setAttribute('aria-label',player.name+' 제거');
       remove.onclick=()=>send('remove',{target:i});
@@ -185,9 +186,15 @@ function accept(data) {
 }
 async function refresh() {
   if(!room||!token||busy||polling) return;
+  const requestedRoom=room;
+  const requestedToken=token;
   polling=true;
-  try { accept(await api('/'+room)); }
+  try {
+    const data=await api('/'+requestedRoom);
+    if(room===requestedRoom&&token===requestedToken) accept(data);
+  }
   catch(error) {
+    if(room!==requestedRoom||token!==requestedToken) return;
     if(error.status===401||error.status===404) {
       localStorage.removeItem(storage(room));
       token='';
@@ -221,6 +228,36 @@ $('copy').onclick=async()=>{
 $('bot').onclick=()=>send('bot');
 $('start').onclick=()=>send('start');
 $('end').onclick=()=>send('end');
+async function leaveRoom(create) {
+  if(busy||!state) return;
+  if(state.phase==='game'&&!confirm('나가면 AI가 내 자리를 이어서 플레이합니다. 방을 나갈까요?')) return;
+  busy=true;
+  const departingRoom=room;
+  const name=state.players[state.me].name;
+  try {
+    await api('/'+room,{action:'leave',rev:state.rev});
+    localStorage.removeItem(storage(room));
+    room='';
+    token='';
+    state=undefined;
+    eventQueue=[];
+    popup.hidden=true;
+    history.replaceState(null,'','/');
+    $('game').hidden=true;
+    $('entry').hidden=false;
+    $('name').value=name;
+    tabTitle();
+    if(create) {
+      accept(await api('',{name}));
+      say('새 방을 만들었습니다.');
+    } else say('방에서 나왔습니다.');
+  } catch(error) {
+    if(room!==departingRoom) $('name').focus();
+    say(error.message);
+  } finally { busy=false; }
+}
+$('leave').onclick=()=>leaveRoom(false);
+$('newRoom').onclick=()=>leaveRoom(true);
 $('rules').onclick=()=>$('help').showModal();
 tabTitle();
 refresh();
