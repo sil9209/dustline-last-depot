@@ -11,8 +11,10 @@
 <main>
 <header><div><div class="brand" lang="en">DUSTLINE</div><h1>마지막 역</h1></div><button id="rules" class="quiet" type="button">게임 방법</button></header>
 <section id="entry" class="entry">
+<div class="splash"><img src="/logo.webp" alt="DUSTLINE" width="900" height="300"><h1>마지막 역</h1></div>
 <div class="ticket"><h2 id="entryTitle">마지막 화물 열차</h2><p>선로의 화물을 모으고, 사거리 안에서 경쟁자의 화물을 떨어뜨리세요.</p>
-<form id="entryForm"><label for="name">닉네임</label><input id="name" required maxlength="16" autocomplete="nickname" placeholder="닉네임 입력"><button id="enter" class="primary">새 방 만들기</button></form></div>
+<form id="entryForm"><label for="name">닉네임</label><input id="name" required maxlength="16" autocomplete="nickname" placeholder="닉네임 입력"><label id="listingOption"><input id="listed" type="checkbox" checked> 공개 방 목록에 표시</label><button id="enter" class="primary">새 방 만들기</button></form><a id="lobbyBack" href="/" hidden>전체 방 목록</a></div>
+<section id="roomDirectory" class="room-directory" aria-labelledby="roomHeading"><h2 id="roomHeading">참가 가능한 방</h2><p id="roomStatus" role="status">방 목록을 불러오는 중</p><ul id="roomList"></ul></section>
 </section>
 <section id="game" hidden>
 <div id="toolbar" class="toolbar"><span id="info"></span><div><button id="copy" type="button">초대 링크 복사</button><button id="leave" type="button">방 나가기</button><button id="newRoom" class="primary" type="button">새 방 만들기</button></div></div>
