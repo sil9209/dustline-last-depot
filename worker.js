@@ -26,6 +26,11 @@ async function route(request,env) {
       headers:{'Content-Type':'image/webp','Cache-Control':'public,max-age=3600','X-Content-Type-Options':'nosniff'}
     });
   }
+  if(request.method==='GET' && url.pathname==='/logo.webp') {
+    return new Response(Uint8Array.from(atob(logo),byte=>byte.charCodeAt(0)),{
+      headers:{'Content-Type':'image/webp','Cache-Control':'public,max-age=3600','X-Content-Type-Options':'nosniff'}
+    });
+  }
   if(!url.pathname.startsWith('/api/')) fail('페이지를 찾을 수 없습니다.',404);
   const db=env.DB;
   if(!db) fail('게임 서버가 아직 연결되지 않았습니다.',503);
@@ -50,9 +55,18 @@ async function route(request,env) {
     if(!body || typeof body!=='object') fail('요청을 읽을 수 없습니다.');
   }
   const now=Date.now();
+  if(url.pathname==='/api/rooms' && !writing) {
+    const result=await db.prepare(`SELECT id,
+      json_extract(state,'$.players[0].name') AS name,
+      json_array_length(state,'$.players') AS count
+      FROM rooms WHERE updated>=? AND json_extract(state,'$.listed')=1
+      AND json_extract(state,'$.phase')='lobby' AND json_array_length(state,'$.players')<7
+      ORDER BY updated DESC LIMIT 30`).bind(now-TTL).all();
+    return json({rooms:result.results});
+  }
   if(url.pathname==='/api/rooms' && writing) {
     const room=crypto.randomUUID();
-    const state={phase:'lobby', players:[seat(nameOf(body.name))], log:[]};
+    const state={phase:'lobby', listed:body.listed===true,players:[seat(nameOf(body.name))], log:[]};
     await db.prepare('INSERT INTO rooms (id,rev,state,updated) VALUES (?,0,?,?)').bind(room,JSON.stringify(state),now).run();
     await db.prepare('DELETE FROM rooms WHERE updated < ?').bind(now-TTL).run();
     return reply(state,0,0,room,true);
