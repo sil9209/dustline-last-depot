@@ -75,6 +75,7 @@ async function route(request,env) {
   }
   const result=await db.prepare('UPDATE rooms SET rev=rev+1,state=?,updated=? WHERE id=? AND rev=?').bind(JSON.stringify(state),now,room,row.rev).run();
   if(result.meta.changes!==1) fail('방 상태가 바뀌었습니다. 한 번 더 시도해 주세요.',409);
+  if(!joining && body.action==='leave') return json({left:true});
   return reply(state,actor,row.rev+1,room,!!joining);
 }
 export default {
