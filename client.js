@@ -13,6 +13,7 @@ const storage=key=>'dustline:'+key;
 let token=room?localStorage.getItem(storage(room)):'';
 let state, selected=-1, busy=false, polling=false, messageTimer;
 let eventQueue=[], showing=false;
+let directoryVersion;
 const popup=element('aside','move-popup');
 popup.setAttribute('role','status');
 popup.setAttribute('aria-live','polite');
@@ -22,7 +23,39 @@ const invite=()=>location.origin+'/?room='+encodeURIComponent(room);
 const tabTitle=()=>{
   $('entryTitle').textContent=room?'초대받은 방':'마지막 화물 열차';
   $('enter').textContent=room?'방 입장':'새 방 만들기';
+  $('listingOption').hidden=!!room;
+  $('roomDirectory').hidden=!!room;
+  $('lobbyBack').hidden=!room;
 };
+async function refreshDirectory() {
+  if(room||state||busy) return;
+  try {
+    const data=await api('');
+    if(room||state||busy) return;
+    const version=JSON.stringify(data.rooms);
+    if(version===directoryVersion) {
+      $('roomStatus').textContent=data.rooms.length?'':'지금은 참가 가능한 공개 방이 없습니다.';
+      return;
+    }
+    directoryVersion=version;
+    const entries=data.rooms.map(item=>{
+      const row=element('li');
+      const link=element('a','room-link');
+      link.href='/?room='+encodeURIComponent(item.id);
+      const image=element('img');
+      image.src='/train.webp';
+      image.alt='';
+      image.loading='lazy';
+      link.append(image,element('strong','',item.name+' 님의 방'),element('span','',item.count+'/7명 · 입장'));
+      row.append(link);
+      return row;
+    });
+    $('roomList').replaceChildren(...entries);
+    $('roomStatus').textContent=entries.length?'':'지금은 참가 가능한 공개 방이 없습니다.';
+  } catch {
+    $('roomStatus').textContent='방 목록을 불러오지 못했습니다.';
+  }
+}
 function say(message,persist=false) {
   clearTimeout(messageTimer);
   $('message').textContent=message;
@@ -217,7 +250,7 @@ $('entryForm').onsubmit=async event=>{
   if(busy) return;
   busy=true;
   $('enter').disabled=true;
-  try { accept(await api(room?'/'+room+'/join':'',{name:$('name').value})); }
+  try { accept(await api(room?'/'+room+'/join':'',{name:$('name').value,listed:$('listed').checked})); }
   catch(error) { say(error.message); }
   finally { busy=false; $('enter').disabled=false; }
 };
@@ -248,17 +281,19 @@ async function leaveRoom(create) {
     $('name').value=name;
     tabTitle();
     if(create) {
-      accept(await api('',{name}));
+      accept(await api('',{name,listed:$('listed').checked}));
       say('새 방을 만들었습니다.');
     } else say('방에서 나왔습니다.');
   } catch(error) {
     if(room!==departingRoom) $('name').focus();
     say(error.message);
-  } finally { busy=false; }
+  } finally { busy=false; if(!room) refreshDirectory(); }
 }
 $('leave').onclick=()=>leaveRoom(false);
 $('newRoom').onclick=()=>leaveRoom(true);
 $('rules').onclick=()=>$('help').showModal();
 tabTitle();
 refresh();
+refreshDirectory();
 setInterval(refresh,1500);
+setInterval(refreshDirectory,7000);
