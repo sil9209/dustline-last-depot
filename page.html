@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1a221e">
+<title>더스트라인 · 마지막 역</title>
+<!-- STYLE -->
+</head>
+<body>
+<main>
+<header><div><div class="brand" lang="en">DUSTLINE</div><h1>마지막 역</h1></div><button id="rules" class="quiet" type="button">게임 방법</button></header>
+<section id="entry" class="entry">
+<div class="ticket"><h2 id="entryTitle">마지막 화물 열차</h2><p>선로의 화물을 모으고, 사거리 안에서 경쟁자의 화물을 떨어뜨리세요.</p>
+<form id="entryForm"><label for="name">닉네임</label><input id="name" required maxlength="16" autocomplete="nickname" placeholder="닉네임 입력"><button id="enter" class="primary">새 방 만들기</button></form></div>
+</section>
+<section id="game" hidden>
+<div id="toolbar" class="toolbar"><span id="info"></span><div><button id="copy" type="button">초대 링크 복사</button><a href="/" id="home">처음으로</a></div></div>
+<div id="lobby" class="lobby" hidden><span id="lobbyText"></span><div><button id="bot" type="button">AI 추가</button><button id="start" class="primary" type="button">게임 시작</button></div></div>
+<div id="table" class="table" aria-label="원형 테이블">
+<div class="rail rail-outer"></div><div class="rail rail-inner"></div>
+<div class="center"><span id="round"></span><strong id="pool"></strong><span id="turn"></span></div>
+<div id="seats"></div>
+</div>
+<section id="handPanel" hidden><div class="hand-title"><div><h2>내 손패</h2><span id="hint"></span></div><button id="end" class="primary" type="button">턴 종료</button></div><div id="hand" class="hand"></div></section>
+<details id="history"><summary>게임 기록</summary><ol id="log"></ol></details>
+</section>
+<p id="message" role="status" aria-live="polite"></p>
+</main>
+<dialog id="help"><h2>게임 방법</h2><ol><li>2~7명이 원형 테이블에 앉습니다. 혼자라면 AI 좌석을 추가할 수 있습니다.</li><li>내 차례에 카드 한 장을 뽑고 최대 두 장을 씁니다. 첫 플레이어는 시작 손패로 첫 턴을 진행합니다.</li><li>신호탄은 상대의 체력을 1 낮추고, 화물이 있으면 선로에 1개 떨어뜨립니다. 차단등은 다음 신호탄을 막습니다.</li><li>좌우 중 가까운 방향으로 센 좌석 수가 거리입니다. 공격 카드 선택 시 사거리 안 좌석이 강조됩니다.</li><li>12라운드 후 화물이 가장 많은 사람이 승리합니다. 화물이 같으면 체력으로 순위를 정하고, 체력도 같으면 공동 승리합니다.</li></ol><form method="dialog"><button class="primary">닫기</button></form></dialog>
+<!-- SCRIPT -->
+</body></html>
